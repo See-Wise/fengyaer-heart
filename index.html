@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07020b">
+<meta name="format-detection" content="telephone=no">
+<meta name="color-scheme" content="dark">
+<title>心动</title>
+<style>
+  html,body{width:100%;height:100%;margin:0;padding:0;background:#07020b;overflow:hidden;}
+  body{
+    position:absolute;top:0;right:0;bottom:0;left:0;
+    width:100%;height:100vh;
+    background:#07020b;overflow:hidden;
+    -webkit-text-size-adjust:100%;
+    -webkit-tap-highlight-color:transparent;
+  }
+  @supports (height:100dvh){ body{height:100dvh;} }
+
+  /* 背景光晕：纯 radial-gradient，不用滤镜、不用 backdrop-filter */
+  .glowwrap{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;z-index:0;}
+  .halo{
+    position:absolute;left:50%;top:44%;
+    width:130vmax;height:130vmax;margin-left:-65vmax;margin-top:-65vmax;
+    background:-webkit-radial-gradient(center center, rgba(255,86,170,0.32) 0%, rgba(206,40,142,0.17) 30%, rgba(88,8,68,0.07) 56%, rgba(7,2,11,0) 70%);
+    background:radial-gradient(ellipse at center, rgba(255,86,170,0.32) 0%, rgba(206,40,142,0.17) 30%, rgba(88,8,68,0.07) 56%, rgba(7,2,11,0) 70%);
+    -webkit-animation:breathe 1.75s ease-in-out infinite;
+    animation:breathe 1.75s ease-in-out infinite;
+  }
+
+  /* 漂浮光点：位置与节奏全部写死在内联样式里，不靠 JS 生成 */
+  .p{
+    position:absolute;top:100%;border-radius:50%;background:#ffd0e8;
+    box-shadow:0 0 6px 2px rgba(255,84,170,.85), 0 0 14px 5px rgba(196,32,132,.35);
+    opacity:0;
+    -webkit-animation-name:drift;animation-name:drift;
+    -webkit-animation-timing-function:linear;animation-timing-function:linear;
+    -webkit-animation-iteration-count:infinite;animation-iteration-count:infinite;
+  }
+
+  /* 爱心：铺满视口的 SVG，尺寸与居中交给 viewBox + preserveAspectRatio，不写任何 vw/vh 尺寸 */
+  .stage{position:absolute;top:0;right:0;bottom:0;left:0;z-index:2;}
+  .art{position:absolute;top:0;left:0;width:100%;height:100%;display:block;}
+  .art.glow{
+    opacity:.55;
+    -webkit-filter:blur(10px);filter:blur(10px);
+    -webkit-transform-origin:50% 50%;transform-origin:50% 50%;
+    -webkit-animation:breathe 1.75s ease-in-out infinite;
+    animation:breathe 1.75s ease-in-out infinite;
+  }
+  .art.main{
+    -webkit-transform-origin:50% 50%;transform-origin:50% 50%;
+    -webkit-animation:beat 1.75s cubic-bezier(.32,.72,.38,1) infinite;
+    animation:beat 1.75s cubic-bezier(.32,.72,.38,1) infinite;
+  }
+
+  /* 文字 */
+  .cap{
+    position:fixed;left:0;right:0;z-index:4;text-align:center;
+    bottom:12vh;bottom:calc(12vh + env(safe-area-inset-bottom));
+    font-family:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+    font-size:19px;letter-spacing:.42em;text-indent:.42em;
+    color:#ffdcee;white-space:nowrap;pointer-events:none;
+    text-shadow:0 0 6px rgba(255,95,175,.95), 0 0 18px rgba(255,55,150,.72), 0 0 44px rgba(186,35,158,.5);
+    opacity:0;
+    -webkit-animation:capIn 2.4s cubic-bezier(.22,.68,.32,1) .9s forwards;
+    animation:capIn 2.4s cubic-bezier(.22,.68,.32,1) .9s forwards;
+  }
+  .hint{
+    position:fixed;left:0;right:0;z-index:4;text-align:center;
+    bottom:5vh;bottom:calc(5vh + env(safe-area-inset-bottom));
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:13px;letter-spacing:.3em;text-indent:.3em;
+    color:rgba(255,198,225,.62);pointer-events:none;
+    -webkit-animation:hintOut 3.6s ease-in-out .5s forwards;
+    animation:hintOut 3.6s ease-in-out .5s forwards;
+  }
+
+  /* 触摸涟漪：纯 CSS :active，不依赖 JS */
+  .tap{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;-webkit-tap-highlight-color:transparent;}
+  .ring{
+    position:absolute;left:50%;top:46%;
+    width:74vmin;height:74vmin;margin-left:-37vmin;margin-top:-37vmin;
+    border-radius:50%;border:2px solid rgba(255,150,200,.85);opacity:0;pointer-events:none;
+  }
+  .tap:active .ring{-webkit-animation:pop .75s ease-out;animation:pop .75s ease-out;}
+
+  @media (max-width:360px){ .cap{font-size:17px;} }
+
+  @-webkit-keyframes beat{
+    0%{-webkit-transform:scale(1);}
+    9%{-webkit-transform:scale(1.07);}
+    18%{-webkit-transform:scale(1.008);}
+    26%{-webkit-transform:scale(1.042);}
+    38%{-webkit-transform:scale(1);}
+    100%{-webkit-transform:scale(1);}
+  }
+  @keyframes beat{
+    0%{transform:scale(1);}
+    9%{transform:scale(1.07);}
+    18%{transform:scale(1.008);}
+    26%{transform:scale(1.042);}
+    38%{transform:scale(1);}
+    100%{transform:scale(1);}
+  }
+  @-webkit-keyframes breathe{
+    0%{-webkit-transform:scale(.97);opacity:.82;}
+    9%{-webkit-transform:scale(1.04);opacity:1;}
+    38%{-webkit-transform:scale(.99);opacity:.86;}
+    100%{-webkit-transform:scale(.97);opacity:.82;}
+  }
+  @keyframes breathe{
+    0%{transform:scale(.97);opacity:.82;}
+    9%{transform:scale(1.04);opacity:1;}
+    38%{transform:scale(.99);opacity:.86;}
+    100%{transform:scale(.97);opacity:.82;}
+  }
+  @-webkit-keyframes drift{
+    0%{-webkit-transform:translate3d(0,0,0);opacity:0;}
+    8%{opacity:.95;}
+    72%{opacity:.7;}
+    100%{-webkit-transform:translate3d(0,-120vh,0);opacity:0;}
+  }
+  @keyframes drift{
+    0%{transform:translate3d(0,0,0);opacity:0;}
+    8%{opacity:.95;}
+    72%{opacity:.7;}
+    100%{transform:translate3d(0,-120vh,0);opacity:0;}
+  }
+  @-webkit-keyframes capIn{
+    from{opacity:0;-webkit-filter:blur(6px);-webkit-transform:translateY(9px);}
+    to{opacity:1;-webkit-filter:blur(0);-webkit-transform:translateY(0);}
+  }
+  @keyframes capIn{
+    from{opacity:0;filter:blur(6px);transform:translateY(9px);}
+    to{opacity:1;filter:blur(0);transform:translateY(0);}
+  }
+  @-webkit-keyframes hintOut{
+    0%{opacity:0;}16%{opacity:.9;}64%{opacity:.55;}100%{opacity:0;}
+  }
+  @keyframes hintOut{
+    0%{opacity:0;}16%{opacity:.9;}64%{opacity:.55;}100%{opacity:0;}
+  }
+  @-webkit-keyframes pop{
+    0%{-webkit-transform:scale(.62);opacity:.85;}
+    100%{-webkit-transform:scale(1.28);opacity:0;}
+  }
+  @keyframes pop{
+    0%{transform:scale(.62);opacity:.85;}
+    100%{transform:scale(1.28);opacity:0;}
+  }
+</style>
+</head>
+<body>
+
+<div class="glowwrap">
+  <div class="halo"></div>
+  <div class="p" style="left:6%;width:4px;height:4px;animation-duration:19s;animation-delay:-2s;-webkit-animation-duration:19s;-webkit-animation-delay:-2s;"></div>
+  <div class="p" style="left:13%;width:6px;height:6px;animation-duration:15s;animation-delay:-9s;-webkit-animation-duration:15s;-webkit-animation-delay:-9s;"></div>
+  <div class="p" style="left:21%;width:3px;height:3px;animation-duration:24s;animation-delay:-13s;-webkit-animation-duration:24s;-webkit-animation-delay:-13s;"></div>
+  <div class="p" style="left:28%;width:5px;height:5px;animation-duration:17s;animation-delay:-4s;-webkit-animation-duration:17s;-webkit-animation-delay:-4s;"></div>
+  <div class="p" style="left:34%;width:4px;height:4px;animation-duration:21s;animation-delay:-16s;-webkit-animation-duration:21s;-webkit-animation-delay:-16s;"></div>
+  <div class="p" style="left:41%;width:7px;height:7px;animation-duration:14s;animation-delay:-7s;-webkit-animation-duration:14s;-webkit-animation-delay:-7s;"></div>
+  <div class="p" style="left:48%;width:3px;height:3px;animation-duration:23s;animation-delay:-19s;-webkit-animation-duration:23s;-webkit-animation-delay:-19s;"></div>
+  <div class="p" style="left:54%;width:5px;height:5px;animation-duration:18s;animation-delay:-11s;-webkit-animation-duration:18s;-webkit-animation-delay:-11s;"></div>
+  <div class="p" style="left:61%;width:4px;height:4px;animation-duration:22s;animation-delay:-3s;-webkit-animation-duration:22s;-webkit-animation-delay:-3s;"></div>
+  <div class="p" style="left:68%;width:6px;height:6px;animation-duration:16s;animation-delay:-14s;-webkit-animation-duration:16s;-webkit-animation-delay:-14s;"></div>
+  <div class="p" style="left:74%;width:3px;height:3px;animation-duration:25s;animation-delay:-6s;-webkit-animation-duration:25s;-webkit-animation-delay:-6s;"></div>
+  <div class="p" style="left:81%;width:5px;height:5px;animation-duration:18s;animation-delay:-17s;-webkit-animation-duration:18s;-webkit-animation-delay:-17s;"></div>
+  <div class="p" style="left:88%;width:4px;height:4px;animation-duration:20s;animation-delay:-8s;-webkit-animation-duration:20s;-webkit-animation-delay:-8s;"></div>
+  <div class="p" style="left:94%;width:6px;height:6px;animation-duration:13s;animation-delay:-1s;-webkit-animation-duration:13s;-webkit-animation-delay:-1s;"></div>
+  <div class="p" style="left:17%;width:4px;height:4px;animation-duration:26s;animation-delay:-12s;-webkit-animation-duration:26s;-webkit-animation-delay:-12s;"></div>
+  <div class="p" style="left:45%;width:6px;height:6px;animation-duration:15s;animation-delay:-5s;-webkit-animation-duration:15s;-webkit-animation-delay:-5s;"></div>
+  <div class="p" style="left:58%;width:3px;height:3px;animation-duration:27s;animation-delay:-20s;-webkit-animation-duration:27s;-webkit-animation-delay:-20s;"></div>
+  <div class="p" style="left:70%;width:4px;height:4px;animation-duration:19s;animation-delay:-10s;-webkit-animation-duration:19s;-webkit-animation-delay:-10s;"></div>
+  <div class="p" style="left:91%;width:5px;height:5px;animation-duration:16s;animation-delay:-15s;-webkit-animation-duration:16s;-webkit-animation-delay:-15s;"></div>
+  <div class="p" style="left:2%;width:5px;height:5px;animation-duration:20s;animation-delay:-18s;-webkit-animation-duration:20s;-webkit-animation-delay:-18s;"></div>
+</div>
+
+<div class="stage">
+  <!-- 辉光层：同一条爱心路径，放大一点 + 模糊，纯 SVG，不依赖 canvas -->
+  <svg class="art glow" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <g transform="translate(12.8,12.8) scale(3.1)">
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#ff4fa6"/>
+    </g>
+  </svg>
+
+  <!-- 主体：径向渐变 + 细描边 -->
+  <svg class="art main" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <radialGradient id="hgrad" cx="0.36" cy="0.30" r="0.78">
+        <stop offset="0" stop-color="#fff6fb"/>
+        <stop offset="0.16" stop-color="#ffc6e4"/>
+        <stop offset="0.40" stop-color="#ff74b8"/>
+        <stop offset="0.66" stop-color="#e62a8e"/>
+        <stop offset="0.86" stop-color="#a80f62"/>
+        <stop offset="1" stop-color="#6d0740"/>
+      </radialGradient>
+    </defs>
+    <g transform="translate(12.8,12.8) scale(3.1)">
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+            fill="url(#hgrad)" stroke="#ffd6ea" stroke-width="0.18" stroke-opacity="0.55"/>
+    </g>
+  </svg>
+</div>
+
+<div class="tap"><div class="ring"></div></div>
+
+<div class="cap">风雅尔</div>
+<div class="hint">轻触屏幕</div>
+
+</body>
+</html>
